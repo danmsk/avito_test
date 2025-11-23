@@ -1,20 +1,15 @@
-
-FROM golang:1.20-alpine AS builder
-
-WORKDIR /app
-
-COPY go.mod go.sum ./
-RUN go mod download
-
+#build stage
+FROM golang:alpine AS builder
+RUN apk add --no-cache git
+WORKDIR /go/src/app
 COPY . .
+RUN go get -d -v ./...
+RUN go build -o /go/bin/app -v ./...
 
-RUN go build -o myservice main.go
-
+#final stage
 FROM alpine:latest
-
-WORKDIR /app
-COPY --from=builder /app/myservice .
-
+RUN apk --no-cache add ca-certificates
+COPY --from=builder /go/bin/app /app
+ENTRYPOINT ["/app"]
+LABEL Name=avitotest Version=0.0.1
 EXPOSE 8080
-
-CMD ["./myservice"]
